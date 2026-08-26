@@ -1,89 +1,88 @@
-import { test, expect, Page } from '@playwright/test';
-
-async function clickContinueShopping(page: Page) {
-  const continueShopping = page.getByRole('button', {
-    name: /continue shopping/i
-  });
-
-  try {
-    await continueShopping.waitFor({ state: 'visible', timeout: 5000 });
-    await continueShopping.click();
-    await page.waitForLoadState('domcontentloaded');
-    return;
-  } catch {
-    // Continue shopping prompt is not present.
-  }
-}
+import { test, expect } from '@playwright/test';
+import { AmazonPage } from '../pages/amazon';
+import { config } from '../config/testConfig';
+import { amazonTestData } from '../testdata/testData';
 
 test.describe('Amazon Automation', () => {
 
-  test.beforeEach(async ({ page }) => {
-    await page.goto('https://www.amazon.in/');
-    await clickContinueShopping(page);
-  });
+    test.beforeEach(async ({ page }) => {
 
-  test('01 - Home Page Verification', async ({ page }) => {
-    await expect(page).toHaveTitle(/Amazon/i);
+        const amazonPage = new AmazonPage(page);
 
-    await expect(
-      page.getByRole('searchbox', { name: /search/i })
-    ).toBeVisible();
+        await page.goto(config.amazonBaseUrl);
 
-    await expect(
-      page.getByRole('link', { name: /cart/i })
-    ).toBeVisible();
-
-    await page.screenshot({
-      path: 'verification/home-page.png',
-      fullPage: true
+        await amazonPage.clickContinueShopping();
     });
-  });
 
-  test('02 - Category Navigation', async ({ page }) => {
-    const allMenu = page.locator('#nav-hamburger-menu');
 
-    await expect(allMenu).toBeVisible();
-    await allMenu.click();
+    test('01 - Home Page Verification', async ({ page }) => {
 
-    const electronics = page.locator('a[href*="/electronics/b/"]').last();
+        const amazonPage = new AmazonPage(page);
 
-    await expect(electronics).toBeVisible();
-    await electronics.click({ force: true });
+        await expect(page).toHaveTitle(/Amazon/i);
 
-    await page.waitForLoadState('domcontentloaded');
+        await expect(
+            amazonPage.searchBox
+        ).toBeVisible();
 
-    await expect(page.locator('body'))
-      .toContainText(/electronics/i);
+        await expect(
+            amazonPage.cartLink
+        ).toBeVisible();
 
-    await page.screenshot({
-      path: 'verification/02-category-navigation.png',
-      fullPage: true
+        await page.screenshot({
+            path: 'verification/home-page.png',
+            fullPage: true
+        });
     });
-  });
 
-  test('03 - Search Functionality', async ({ page }) => {
-    const searchTerm = 'laptop';
 
-    const searchBox = page.getByRole(
-      'searchbox',
-      { name: /search/i }
-    );
+    test('02 - Category Navigation', async ({ page }) => {
 
-    await searchBox.fill(searchTerm);
-    await searchBox.press('Enter');
+        const amazonPage = new AmazonPage(page);
 
-    await page.waitForLoadState('domcontentloaded');
+        await expect(
+            amazonPage.hamburgerMenu
+        ).toBeVisible();
 
-    await expect(page).toHaveURL(/\/s\?/i);
+        await amazonPage.openMenu();
 
-    await expect(page.locator('body'))
-      .toContainText(/laptop/i);
+        await expect(
+            amazonPage.electronicsLink
+        ).toBeVisible();
 
-   
-    await page.screenshot({
-      path: 'verification/03-search-functionality.png',
-      fullPage: true
+        await amazonPage.navigateToElectronics();
+
+        await expect(
+            page.locator('body')
+        ).toContainText(/electronics/i);
+
+        await page.screenshot({
+            path: 'verification/02-category-navigation.png',
+            fullPage: true
+        });
     });
-  });
+
+
+    test('03 - Search Functionality', async ({ page }) => {
+
+        const amazonPage = new AmazonPage(page);
+
+        await amazonPage.searchProduct(
+            amazonTestData.searchTerm
+        );
+
+        await expect(page).toHaveURL(/\/s\?/i);
+
+        await expect(
+            page.locator('body')
+        ).toContainText(
+            amazonTestData.searchTerm
+        );
+
+        await page.screenshot({
+            path: 'verification/03-search-functionality.png',
+            fullPage: true
+        });
+    });
 
 });

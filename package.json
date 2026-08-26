@@ -9,6 +9,9 @@
   "scripts": {
     "test": "test"
   },
+  "dependencies": {
+    "dotenv": "^17.4.2"
+  },
   "devDependencies": {
     "@playwright/test": "^1.58.2",
     "@types/node": "^25.9.5"
